@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "Corpus Mobile",
+    "slug": "corpus-mobile-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#10b981"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.swecha.corpus",
+      "infoPlist": {
+        "NSCameraUsageDescription": "This app needs access to your camera to capture photos and videos for upload.",
+        "NSMicrophoneUsageDescription": "This app needs access to your microphone to record audio.",
+        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to select images and videos for upload.",
+        "NSLocationWhenInUseUsageDescription": "This app needs access to your location to tag your uploads with geographic information.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app needs access to your location to tag your uploads with geographic information."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#10b981"
+      },
+      "package": "org.swecha.corpus",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to capture photos and videos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location to tag uploads.",
+          "locationWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location to tag uploads."
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone to record audio."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2d26b349-1652-4331-b692-676070829b72"
+      }
+    }
+  }
+}
