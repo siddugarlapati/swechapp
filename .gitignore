@@ -38,7 +38,7 @@ yarn-error.*
 
 # generated native folders
 /ios
-/android
+# /android - keeping android for EAS build
 
 # Temp files
 AppData/

@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   Image,
   ScrollView,
@@ -11,9 +11,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  Animated,
+  Dimensions,
+  Easing,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ApiService, TokenService } from '../services/api';
+
+const { width, height } = Dimensions.get('window');
 
 export default function LoginScreen({ navigation }: any) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -37,9 +42,41 @@ export default function LoginScreen({ navigation }: any) {
   const [showSignupOtpInput, setShowSignupOtpInput] = useState(false);
   const [signupOtp, setSignupOtp] = useState('');
 
+  // Animation values for background blobs
+  const blob1Scale = useRef(new Animated.Value(1)).current;
+  const blob2Scale = useRef(new Animated.Value(1)).current;
+  const blob3Scale = useRef(new Animated.Value(1)).current;
+
   useEffect(() => {
     checkAutoLogin();
+    startBlobAnimations();
   }, []);
+
+  const startBlobAnimations = () => {
+    const createAnimation = (value: Animated.Value, duration: number, delay: number = 0) => {
+      return Animated.loop(
+        Animated.sequence([
+          Animated.timing(value, {
+            toValue: 1.2,
+            duration: duration,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: false, // Web compatibility
+            delay: delay,
+          }),
+          Animated.timing(value, {
+            toValue: 1,
+            duration: duration,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: false, // Web compatibility
+          }),
+        ])
+      );
+    };
+
+    createAnimation(blob1Scale, 4000, 0).start();
+    createAnimation(blob2Scale, 5000, 1000).start();
+    createAnimation(blob3Scale, 6000, 2000).start();
+  };
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -51,7 +88,13 @@ export default function LoginScreen({ navigation }: any) {
 
 
   const checkAutoLogin = async () => {
+    // Check connection first
+    const conn = await ApiService.checkConnection();
+
+    // Check if we have a token
     const token = await TokenService.getToken();
+    const headers = await ApiService.getHeaders(); // Added to see headers
+    Alert.alert('Debug Info', `Conn: ${conn.success ? 'OK' : 'FAIL'}\nMsg: ${conn.message}\nToken: ${token ? 'Found' : 'Missing'}\nURL: ${ApiService.getBackendUrl()}`);
     if (token) navigation.replace('MediaWheel');
   };
 
@@ -199,6 +242,31 @@ export default function LoginScreen({ navigation }: any) {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
       <LinearGradient colors={['#9333ea', '#3b82f6', '#4f46e5']} style={styles.gradient}>
+        {/* Animated Background Blobs */}
+        <View style={StyleSheet.absoluteFill}>
+          <Animated.View
+            style={[
+              styles.blob,
+              styles.blob1,
+              { transform: [{ scale: blob1Scale }] }
+            ]}
+          />
+          <Animated.View
+            style={[
+              styles.blob,
+              styles.blob2,
+              { transform: [{ scale: blob2Scale }] }
+            ]}
+          />
+          <Animated.View
+            style={[
+              styles.blob,
+              styles.blob3,
+              { transform: [{ scale: blob3Scale }] }
+            ]}
+          />
+        </View>
+
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <View style={styles.logoContainer}>
             <View style={styles.logoCircle}>
@@ -210,12 +278,39 @@ export default function LoginScreen({ navigation }: any) {
 
           <View style={styles.card}>
             <View style={styles.modeToggle}>
-              <TouchableOpacity style={[styles.modeButton, mode === 'login' && styles.modeButtonActive]} onPress={() => { setMode('login'); resetForm(); }}>
-                <Text style={[styles.modeButtonText, mode === 'login' && styles.modeButtonTextActive]}>Login</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.modeButton, mode === 'signup' && styles.modeButtonActive]} onPress={() => { setMode('signup'); resetForm(); }}>
-                <Text style={[styles.modeButtonText, mode === 'signup' && styles.modeButtonTextActive]}>Sign Up</Text>
-              </TouchableOpacity>
+              <Pressable style={({ pressed }) => [styles.modeButton, pressed && { opacity: 0.8 }]} onPress={() => { setMode('login'); resetForm(); }}>
+                {mode === 'login' ? (
+                  <LinearGradient
+                    colors={['#059669', '#047857']}
+                    style={styles.modeButtonGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                  >
+                    <Text style={[styles.modeButtonText, styles.modeButtonTextActive]}>Login</Text>
+                  </LinearGradient>
+                ) : (
+                  <View style={styles.modeButtonGhost}>
+                    <Text style={styles.modeButtonText}>Login</Text>
+                  </View>
+                )}
+              </Pressable>
+
+              <Pressable style={({ pressed }) => [styles.modeButton, pressed && { opacity: 0.8 }]} onPress={() => { setMode('signup'); resetForm(); }}>
+                {mode === 'signup' ? (
+                  <LinearGradient
+                    colors={['#059669', '#047857']}
+                    style={styles.modeButtonGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                  >
+                    <Text style={[styles.modeButtonText, styles.modeButtonTextActive]}>Sign Up</Text>
+                  </LinearGradient>
+                ) : (
+                  <View style={styles.modeButtonGhost}>
+                    <Text style={styles.modeButtonText}>Sign Up</Text>
+                  </View>
+                )}
+              </Pressable>
             </View>
 
             {mode === 'login' && loginMethod === 'password' && (
@@ -224,26 +319,31 @@ export default function LoginScreen({ navigation }: any) {
                   <Text style={styles.label}>Phone Number</Text>
                   <View style={styles.phoneInputWrapper}>
                     <Text style={styles.phonePrefix}>+91</Text>
-                    <TextInput style={styles.phoneInput} placeholder="Enter 10-digit phone" value={phoneDigits} onChangeText={(t) => setPhoneDigits(formatPhoneNumber(t))} keyboardType="phone-pad" maxLength={10} />
+                    <TextInput style={styles.phoneInput} placeholder="Enter 10-digit phone" value={phoneDigits} onChangeText={(t) => setPhoneDigits(formatPhoneNumber(t))} keyboardType="phone-pad" maxLength={10} placeholderTextColor="#9ca3af" />
                   </View>
                   <Text style={styles.helperText}>{phoneDigits.length}/10 digits</Text>
                 </View>
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Password</Text>
                   <View style={styles.passwordWrapper}>
-                    <TextInput style={styles.passwordInput} placeholder="Enter password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} />
-                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}><Text style={styles.eyeIcon}>{showPassword ? '👁️' : '👁️‍🗨️'}</Text></TouchableOpacity>
+                    <TextInput style={styles.passwordInput} placeholder="Enter password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} placeholderTextColor="#9ca3af" />
+                    <Pressable onPress={() => setShowPassword(!showPassword)}><Text style={styles.eyeIcon}>{showPassword ? '👁️' : '👁️‍🗨️'}</Text></Pressable>
                   </View>
                 </View>
                 <Text style={styles.switchText}>Prefer OTP? <Text style={styles.switchLink} onPress={() => setLoginMethod('otp')}>Login with OTP</Text></Text>
-                <TouchableOpacity 
-                  style={[styles.button, (!isValidPhoneNumber() || !password) && styles.buttonDisabled]} 
-                  onPress={handlePasswordLogin} 
-                  disabled={loading}
-                  activeOpacity={0.7}
+
+                <Pressable
+                  onPress={handlePasswordLogin}
+                  disabled={loading || !isValidPhoneNumber() || !password}
+                  style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1.0 }]}
                 >
-                  {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Login</Text>}
-                </TouchableOpacity>
+                  <LinearGradient
+                    colors={(!isValidPhoneNumber() || !password) ? ['#9ca3af', '#9ca3af'] : ['#059669', '#047857']}
+                    style={styles.buttonGradient}
+                  >
+                    {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Login</Text>}
+                  </LinearGradient>
+                </Pressable>
               </>
             )}
 
@@ -253,13 +353,19 @@ export default function LoginScreen({ navigation }: any) {
                   <Text style={styles.label}>Phone Number</Text>
                   <View style={styles.phoneInputWrapper}>
                     <Text style={styles.phonePrefix}>+91</Text>
-                    <TextInput style={styles.phoneInput} placeholder="Enter 10-digit phone" value={phoneDigits} onChangeText={(t) => setPhoneDigits(formatPhoneNumber(t))} keyboardType="phone-pad" maxLength={10} />
+                    <TextInput style={styles.phoneInput} placeholder="Enter 10-digit phone" value={phoneDigits} onChangeText={(t) => setPhoneDigits(formatPhoneNumber(t))} keyboardType="phone-pad" maxLength={10} placeholderTextColor="#9ca3af" />
                   </View>
                 </View>
                 <Text style={styles.switchText}>Prefer Password? <Text style={styles.switchLink} onPress={() => setLoginMethod('password')}>Login with Password</Text></Text>
-                <TouchableOpacity style={[styles.button, !isValidPhoneNumber() && styles.buttonDisabled]} onPress={handleSendOTP} disabled={loading || !isValidPhoneNumber()}>
-                  {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Send OTP</Text>}
-                </TouchableOpacity>
+
+                <Pressable onPress={handleSendOTP} disabled={loading || !isValidPhoneNumber()} style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1.0 }]}>
+                  <LinearGradient
+                    colors={!isValidPhoneNumber() ? ['#9ca3af', '#9ca3af'] : ['#059669', '#047857']}
+                    style={styles.buttonGradient}
+                  >
+                    {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Send OTP</Text>}
+                  </LinearGradient>
+                </Pressable>
               </>
             )}
 
@@ -268,15 +374,22 @@ export default function LoginScreen({ navigation }: any) {
               <>
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Enter OTP</Text>
-                  <TextInput style={styles.otpInput} placeholder="Enter 6-digit OTP" value={otp} onChangeText={(t) => setOtp(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
+                  <TextInput style={styles.otpInput} placeholder="Enter 6-digit OTP" value={otp} onChangeText={(t) => setOtp(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} placeholderTextColor="#9ca3af" />
                 </View>
-                <TouchableOpacity style={[styles.button, otp.length !== 6 && styles.buttonDisabled]} onPress={handleVerifyOTP} disabled={loading || otp.length !== 6}>
-                  {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Verify OTP</Text>}
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.resendButton} onPress={handleSendOTP} disabled={resendTimer > 0}>
+
+                <Pressable onPress={handleVerifyOTP} disabled={loading || otp.length !== 6 || otp.length < 6} style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1.0 }]}>
+                  <LinearGradient
+                    colors={otp.length !== 6 ? ['#9ca3af', '#9ca3af'] : ['#059669', '#047857']}
+                    style={styles.buttonGradient}
+                  >
+                    {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Verify OTP</Text>}
+                  </LinearGradient>
+                </Pressable>
+
+                <Pressable style={({ pressed }) => [styles.resendButton, pressed && { opacity: 0.7 }]} onPress={handleSendOTP} disabled={resendTimer > 0}>
                   <Text style={[styles.resendText, resendTimer > 0 && styles.resendTextDisabled]}>{resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend OTP'}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => { setShowOtpInput(false); setOtp(''); }}><Text style={styles.backButtonText}>Back</Text></TouchableOpacity>
+                </Pressable>
+                <Pressable onPress={() => { setShowOtpInput(false); setOtp(''); }}><Text style={styles.backButtonText}>Back</Text></Pressable>
               </>
             )}
 
@@ -286,36 +399,42 @@ export default function LoginScreen({ navigation }: any) {
                   <Text style={styles.label}>Phone Number *</Text>
                   <View style={styles.phoneInputWrapper}>
                     <Text style={styles.phonePrefix}>+91</Text>
-                    <TextInput style={styles.phoneInput} placeholder="Enter 10-digit phone" value={phoneDigits} onChangeText={(t) => setPhoneDigits(formatPhoneNumber(t))} keyboardType="phone-pad" maxLength={10} />
+                    <TextInput style={styles.phoneInput} placeholder="Enter 10-digit phone" value={phoneDigits} onChangeText={(t) => setPhoneDigits(formatPhoneNumber(t))} keyboardType="phone-pad" maxLength={10} placeholderTextColor="#9ca3af" />
                   </View>
                 </View>
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Username *</Text>
-                  <TextInput style={styles.input} placeholder="Choose a username" value={signupData.username} onChangeText={(t) => setSignupData({ ...signupData, username: t })} />
+                  <TextInput style={styles.input} placeholder="Choose a username" value={signupData.username} onChangeText={(t) => setSignupData({ ...signupData, username: t })} placeholderTextColor="#9ca3af" />
                 </View>
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Full Name *</Text>
-                  <TextInput style={styles.input} placeholder="Enter your full name" value={signupData.name} onChangeText={(t) => setSignupData({ ...signupData, name: t })} />
+                  <TextInput style={styles.input} placeholder="Enter your full name" value={signupData.name} onChangeText={(t) => setSignupData({ ...signupData, name: t })} placeholderTextColor="#9ca3af" />
                 </View>
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Email *</Text>
-                  <TextInput style={styles.input} placeholder="Enter your email" value={signupData.email} onChangeText={(t) => setSignupData({ ...signupData, email: t })} keyboardType="email-address" autoCapitalize="none" />
+                  <TextInput style={styles.input} placeholder="Enter your email" value={signupData.email} onChangeText={(t) => setSignupData({ ...signupData, email: t })} keyboardType="email-address" autoCapitalize="none" placeholderTextColor="#9ca3af" />
                 </View>
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Password *</Text>
-                  <TextInput style={styles.input} placeholder="Create password (min 6 chars)" value={signupData.password} onChangeText={(t) => setSignupData({ ...signupData, password: t })} secureTextEntry />
+                  <TextInput style={styles.input} placeholder="Create password (min 6 chars)" value={signupData.password} onChangeText={(t) => setSignupData({ ...signupData, password: t })} secureTextEntry placeholderTextColor="#9ca3af" />
                 </View>
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Confirm Password *</Text>
-                  <TextInput style={styles.input} placeholder="Confirm password" value={signupData.confirmPassword} onChangeText={(t) => setSignupData({ ...signupData, confirmPassword: t })} secureTextEntry />
+                  <TextInput style={styles.input} placeholder="Confirm password" value={signupData.confirmPassword} onChangeText={(t) => setSignupData({ ...signupData, confirmPassword: t })} secureTextEntry placeholderTextColor="#9ca3af" />
                 </View>
-                <TouchableOpacity style={styles.checkboxContainer} onPress={() => setSignupData({ ...signupData, has_given_consent: !signupData.has_given_consent })}>
+                <Pressable style={styles.checkboxContainer} onPress={() => setSignupData({ ...signupData, has_given_consent: !signupData.has_given_consent })}>
                   <View style={[styles.checkbox, signupData.has_given_consent && styles.checkboxChecked]}>{signupData.has_given_consent && <Text style={styles.checkmark}>✓</Text>}</View>
                   <Text style={styles.checkboxLabel}>I agree to the terms and conditions</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.button} onPress={handleSignupSendOTP} disabled={loading}>
-                  {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Create Account</Text>}
-                </TouchableOpacity>
+                </Pressable>
+
+                <Pressable onPress={handleSignupSendOTP} disabled={loading} style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1.0 }]}>
+                  <LinearGradient
+                    colors={['#059669', '#047857']}
+                    style={styles.buttonGradient}
+                  >
+                    {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Create Account</Text>}
+                  </LinearGradient>
+                </Pressable>
               </>
             )}
 
@@ -323,12 +442,19 @@ export default function LoginScreen({ navigation }: any) {
               <>
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Enter OTP</Text>
-                  <TextInput style={styles.otpInput} placeholder="Enter 6-digit OTP" value={signupOtp} onChangeText={(t) => setSignupOtp(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
+                  <TextInput style={styles.otpInput} placeholder="Enter 6-digit OTP" value={signupOtp} onChangeText={(t) => setSignupOtp(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} placeholderTextColor="#9ca3af" />
                 </View>
-                <TouchableOpacity style={[styles.button, signupOtp.length !== 6 && styles.buttonDisabled]} onPress={handleSignupVerifyOTP} disabled={loading || signupOtp.length !== 6}>
-                  {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Verify & Create</Text>}
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => { setShowSignupOtpInput(false); setSignupOtp(''); }}><Text style={styles.backButtonText}>Back</Text></TouchableOpacity>
+
+                <Pressable onPress={handleSignupVerifyOTP} disabled={loading || signupOtp.length !== 6} style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1.0 }]}>
+                  <LinearGradient
+                    colors={signupOtp.length !== 6 ? ['#9ca3af', '#9ca3af'] : ['#059669', '#047857']}
+                    style={styles.buttonGradient}
+                  >
+                    {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Verify & Create</Text>}
+                  </LinearGradient>
+                </Pressable>
+
+                <Pressable onPress={() => { setShowSignupOtpInput(false); setSignupOtp(''); }}><Text style={styles.backButtonText}>Back</Text></Pressable>
               </>
             )}
           </View>
@@ -344,33 +470,67 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   gradient: { flex: 1 },
   scrollContent: { flexGrow: 1, padding: 20, justifyContent: 'center' },
+
+  // Background Blobs
+  blob: {
+    position: 'absolute',
+    borderRadius: 999,
+    opacity: 0.3,
+  },
+  blob1: {
+    width: width * 0.7,
+    height: width * 0.7,
+    backgroundColor: '#c084fc', // purple-400
+    top: '10%',
+    left: '-10%',
+  },
+  blob2: {
+    width: width * 0.8,
+    height: width * 0.8,
+    backgroundColor: '#60a5fa', // blue-400
+    bottom: '10%',
+    right: '-20%',
+  },
+  blob3: {
+    width: width * 0.8,
+    height: width * 0.8,
+    backgroundColor: '#818cf8', // indigo-400
+    top: '40%',
+    left: '10%',
+  },
+
   logoContainer: { alignItems: 'center', marginBottom: 20 },
   logoCircle: { width: 96, height: 96, borderRadius: 24, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 8 },
   logo: { width: 80, height: 80, borderRadius: 16 },
   title: { fontSize: 32, fontWeight: 'bold', color: '#fff', textAlign: 'center', marginBottom: 8 },
   subtitle: { fontSize: 16, color: '#fff', textAlign: 'center', marginBottom: 32, opacity: 0.9 },
   card: { backgroundColor: 'rgba(255, 255, 255, 0.95)', borderRadius: 16, padding: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 16 },
+
   modeToggle: { flexDirection: 'row', backgroundColor: '#f1f5f9', borderRadius: 12, padding: 4, marginBottom: 24 },
-  modeButton: { flex: 1, paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
-  modeButtonActive: { backgroundColor: '#10b981', shadowColor: '#10b981', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.3, shadowRadius: 4, elevation: 4 },
+  modeButton: { flex: 1, borderRadius: 8 },
+  modeButtonGradient: { paddingVertical: 12, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  modeButtonGhost: { paddingVertical: 12, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+
   modeButtonText: { fontSize: 16, fontWeight: '600', color: '#64748b' },
   modeButtonTextActive: { color: '#fff' },
+
   inputContainer: { marginBottom: 16 },
   label: { fontSize: 14, fontWeight: '600', color: '#374151', marginBottom: 8 },
-  phoneInputWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: '#e5e7eb', borderRadius: 12, backgroundColor: '#f9fafb', paddingHorizontal: 16, height: 56 },
+  phoneInputWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 12, backgroundColor: '#f9fafb', paddingHorizontal: 16, height: 56 },
   phonePrefix: { fontSize: 16, fontWeight: '600', color: '#6b7280', marginRight: 8 },
   phoneInput: { flex: 1, fontSize: 16, color: '#111827' },
-  input: { borderWidth: 2, borderColor: '#e5e7eb', borderRadius: 12, backgroundColor: '#f9fafb', paddingHorizontal: 16, height: 56, fontSize: 16, color: '#111827' },
-  passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: '#e5e7eb', borderRadius: 12, backgroundColor: '#f9fafb', paddingHorizontal: 16, height: 56 },
+  input: { borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 12, backgroundColor: '#f9fafb', paddingHorizontal: 16, height: 56, fontSize: 16, color: '#111827' },
+  passwordWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 12, backgroundColor: '#f9fafb', paddingHorizontal: 16, height: 56 },
   passwordInput: { flex: 1, fontSize: 16, color: '#111827' },
   eyeIcon: { fontSize: 20 },
-  otpInput: { borderWidth: 2, borderColor: '#e5e7eb', borderRadius: 12, backgroundColor: '#f9fafb', paddingHorizontal: 16, height: 56, fontSize: 24, textAlign: 'center', letterSpacing: 8, color: '#111827' },
+  otpInput: { borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 12, backgroundColor: '#f9fafb', paddingHorizontal: 16, height: 56, fontSize: 24, textAlign: 'center', letterSpacing: 8, color: '#111827' },
   helperText: { fontSize: 12, color: '#6b7280', marginTop: 4, marginLeft: 4 },
   switchText: { fontSize: 14, color: '#374151', marginBottom: 16, fontWeight: '500' },
   switchLink: { color: '#10b981', fontWeight: '700' },
-  button: { backgroundColor: '#10b981', borderRadius: 12, height: 56, justifyContent: 'center', alignItems: 'center', shadowColor: '#10b981', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 8 },
-  buttonDisabled: { backgroundColor: '#9ca3af', shadowOpacity: 0, elevation: 0 },
+
+  buttonGradient: { borderRadius: 12, height: 56, justifyContent: 'center', alignItems: 'center', shadowColor: '#10b981', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 8 },
   buttonText: { fontSize: 18, fontWeight: '700', color: '#fff' },
+
   resendButton: { marginTop: 16, alignItems: 'center' },
   resendText: { fontSize: 14, color: '#10b981', fontWeight: '600' },
   resendTextDisabled: { color: '#9ca3af' },

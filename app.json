@@ -63,7 +63,8 @@
         {
           "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone to record audio."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "extra": {
       "eas": {

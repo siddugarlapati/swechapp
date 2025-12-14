@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { API_URL } from '../config/constants';
+// import { API_URL } from '../config/constants';
+
+// Hardcoded for reliability
+const API_URL = 'https://api.corpus.swecha.org/api/v1';
 
 // Storage keys
 const STORAGE_KEYS = {
@@ -50,8 +53,25 @@ export const TokenService = {
 
 // API Service
 export class ApiService {
-  private static async getHeaders(includeAuth: boolean = true): Promise<HeadersInit> {
-    const headers: HeadersInit = {
+  // Debug method to test connection
+  static async checkConnection(): Promise<{ success: boolean; message: string }> {
+    try {
+      console.log('[ApiService] Checking connection to:', API_URL);
+      // Use a valid endpoint instead of root
+      const response = await fetch(`${API_URL}/auth/me`, {
+        method: 'GET',
+        headers: await this.getHeaders(false),
+      });
+      // Any response (even 401) means we reached the server
+      return { success: true, message: `Connected! Status: ${response.status}` };
+    } catch (error: any) {
+      console.log('[ApiService] Connection failed:', error);
+      return { success: false, message: error.message || 'Connection failed' };
+    }
+  }
+
+  static async getHeaders(includeAuth: boolean = true): Promise<any> {
+    const headers: any = {
       'Content-Type': 'application/json',
     };
 
@@ -63,6 +83,23 @@ export class ApiService {
     }
 
     return headers;
+  }
+
+  static getBackendUrl(): string {
+    return API_URL;
+  }
+
+  static async getMe(): Promise<any> {
+    const response = await fetch(`${API_URL}/auth/me`, {
+      method: 'GET',
+      headers: await this.getHeaders(),
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch user profile');
+    }
+
+    return await response.json();
   }
 
   // Authentication APIs
@@ -98,7 +135,7 @@ export class ApiService {
     }
 
     const data = await response.json();
-    
+
     // Save token and user data
     if (data.access_token) {
       await TokenService.saveToken(data.access_token);
@@ -116,6 +153,7 @@ export class ApiService {
   }
 
   static async loginWithPassword(phone: string, password: string): Promise<any> {
+    console.log('[ApiService] Logging in with URL:', `${API_URL}/auth/login`);
     const response = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
       headers: await this.getHeaders(false),
@@ -128,7 +166,7 @@ export class ApiService {
     }
 
     const data = await response.json();
-    
+
     // Save token and user data
     if (data.access_token) {
       await TokenService.saveToken(data.access_token);
@@ -187,7 +225,7 @@ export class ApiService {
     onProgress?: (progress: number) => void
   ): Promise<any> {
     const formData = new FormData();
-    
+
     // Add file
     formData.append('file', {
       uri: file.uri,
@@ -206,7 +244,7 @@ export class ApiService {
     formData.append('longitude', metadata.longitude.toString());
 
     const token = await TokenService.getToken();
-    
+
     const xhr = new XMLHttpRequest();
 
     return new Promise((resolve, reject) => {
@@ -264,7 +302,7 @@ export class ApiService {
     }
 
     const records = await response.json();
-    
+
     // Fetch details for each record
     const detailedRecords = await Promise.all(
       records.map(async (item: any) => {
@@ -350,15 +388,117 @@ export class ApiService {
 
   // Get user stats
   static async getUserStats(userId: string): Promise<any> {
-    const response = await fetch(`${API_URL}/users/${userId}/`, {
-      headers: await this.getHeaders(),
-    });
+    try {
+      console.log('[ApiService] Fetching stats for user:', userId);
+      const response = await fetch(`${API_URL}/users/${userId}/contributions`, {
+        method: 'GET',
+        headers: await this.getHeaders(),
+      });
 
-    if (!response.ok) {
-      throw new Error('Failed to fetch user stats');
+      if (!response.ok) {
+        console.log('[ApiService] Stats fetch failed with status:', response.status);
+        // Return default stats if endpoint fails
+        return {
+          total_contributions: 0,
+          contributions_by_media_type:{
+            text :0,
+            audio :0,
+            image :0,
+            video:0,
+            document :0
+          },
+        };
+      }
+
+      const data = await response.json();
+      console.log('[ApiService] Stats received:', data);
+      return data;
+    } catch (error) {
+      console.error('[ApiService] Error fetching stats:', error);
+      // Return default stats on error
+      return {
+        total_contributions: 0,
+          contributions_by_media_type:{
+            text :0,
+            audio :0,
+            image :0,
+            video:0,
+            document :0
+          },
+      };
     }
+  }
 
-    const data = await response.json();
-    return data.data || data;
+  // Get the followers 
+  static async getUserFollowers(userId: string): Promise<any> {
+    try{
+      console.log('[ApiService] Fetching stats for user:', userId);
+      const response = await fetch(`${API_URL}/users/${userId}/followers`, {
+        method: 'GET',
+        headers: await this.getHeaders(),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch user contribution');
+      }
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('[ApiService] Error fetching user contribution:', error);
+      throw error;
+    }
+  }
+ static async getUserFollowing(userId: string): Promise<any> {
+    try{
+      console.log('[ApiService] Fetching stats for user:', userId);
+      const response = await fetch(`${API_URL}/users/${userId}/following`, {
+        method: 'GET',
+        headers: await this.getHeaders(),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch user contribution');
+      }
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('[ApiService] Error fetching user contribution:', error);
+      throw error;
+    }
+  }
+
+  // Get user's contribution records by media type
+  static async getUserRecords(userId: string, mediaType: string): Promise<any> {
+    try {
+      const url = `${API_URL}/users/${userId}/contributions/${mediaType}`;
+      
+      console.log('[ApiService] Fetching user records:', url);
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: await this.getHeaders(),
+      });
+      
+      if (!response.ok) {
+        console.log('[ApiService] Records fetch failed with status:', response.status);
+        const errorText = await response.text();
+        console.log('[ApiService] Error response:', errorText);
+        return [];
+      }
+      
+      const data = await response.json();
+      console.log('[ApiService] Full API response:', JSON.stringify(data, null, 2));
+      console.log('[ApiService] Contributions array:', data.contributions);
+      console.log('[ApiService] Contributions count:', data.contributions?.length || 0);
+      
+      // The API returns { user_id, total_contributions, contributions: [...] }
+      // Return the contributions array, or empty array if null/undefined
+      const contributions = data.contributions || [];
+      console.log('[ApiService] Returning', contributions.length, 'contributions');
+      return contributions;
+    } catch (error) {
+      console.error('[ApiService] Error fetching user records:', error);
+      return [];
+    }
   }
 }
+

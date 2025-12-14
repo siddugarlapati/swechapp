@@ -11,6 +11,7 @@ import UploadScreen from './src/screens/UploadScreen';
 import PeerReviewScreen from './src/screens/PeerReviewScreen';
 import AnnotationsScreen from './src/screens/AnnotationsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
+import OtherUserProfileScreen from './src/screens/OtherUserProfileScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -32,6 +33,7 @@ export default function App() {
           <Stack.Screen name="PeerReview" component={PeerReviewScreen} />
           <Stack.Screen name="Annotations" component={AnnotationsScreen} />
           <Stack.Screen name="Profile" component={ProfileScreen} />
+          <Stack.Screen name="OtherUserProfile" component={OtherUserProfileScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

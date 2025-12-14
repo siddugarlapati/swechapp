@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   ScrollView,
   SafeAreaView,
   Dimensions,
+  Image,
 } from 'react-native';
-import Svg, { Path, Circle, G, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Path, Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import BottomNav from '../components/BottomNav';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -25,7 +27,7 @@ const mediaTypes = [
 
 export default function MediaWheelScreen({ navigation }: any) {
   const [hoveredType, setHoveredType] = useState<string | null>(null);
-  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [selectedType, setSelectedType] = useState<string | null>('image');
 
   const activeType = hoveredType || selectedType || 'image';
   const activeMedia = mediaTypes.find(m => m.type === activeType) || mediaTypes[0];
@@ -69,135 +71,194 @@ export default function MediaWheelScreen({ navigation }: any) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header Icon */}
-        <View style={styles.headerIconContainer}>
-          <View style={styles.headerIcon}>
-            <Text style={styles.headerIconText}>☁️</Text>
+    <LinearGradient colors={['#f8fafc', '#ffffff', '#f1f5f9']} style={styles.container}>
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Header Icon */}
+          <View style={styles.headerIconContainer}>
+            <View style={styles.headerIcon}>
+              <Image source={require('../../assets/icon.png')} style={styles.headerLogo} />
+            </View>
           </View>
-        </View>
 
-        {/* Title */}
-        <Text style={styles.title}>Select Media Type</Text>
-        <Text style={styles.subtitle}>
-          Choose the type of content you'd like to contribute to the digital archive
-        </Text>
+          {/* Title */}
+          <Text style={styles.title}>What would you like to upload?</Text>
+          <Text style={styles.subtitle}>
+            Click on any colored section below to get started
+          </Text>
 
-        {/* Wheel Container */}
-        <View style={styles.wheelContainer}>
-          {/* Outer glow */}
-          <View style={styles.outerGlow} />
-          
-          {/* SVG Wheel */}
-          <Svg width={WHEEL_SIZE} height={WHEEL_SIZE} style={styles.svg}>
-            <Defs>
-              {mediaTypes.map((media, index) => (
-                <LinearGradient key={`grad-${media.type}`} id={`gradient-${media.type}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <Stop offset="0%" stopColor={media.color} stopOpacity="1" />
-                  <Stop offset="100%" stopColor={media.color} stopOpacity="0.8" />
-                </LinearGradient>
-              ))}
-            </Defs>
+          {/* Step Badge */}
+          <View style={styles.stepBadge}>
+            <View style={styles.stepNumber}>
+              <Text style={styles.stepNumberText}>1</Text>
+            </View>
+            <Text style={styles.stepText}>Choose your media type</Text>
+          </View>
 
-            {/* Outer decorative circles */}
-            <Circle cx={CENTER} cy={CENTER} r={CENTER - 6} fill="white" stroke="#e2e8f0" strokeWidth="4" />
-            <Circle cx={CENTER} cy={CENTER} r={CENTER - 2} fill="none" stroke="#f1f5f9" strokeWidth="2" />
+          {/* Wheel Container */}
+          <View style={styles.wheelContainer}>
+            {/* Outer glow */}
+            <View style={styles.outerGlow} />
 
-            {/* Wheel segments */}
+            {/* SVG Wheel */}
+            <Svg width={WHEEL_SIZE} height={WHEEL_SIZE} style={styles.svg}>
+              <Defs>
+                {mediaTypes.map((media, index) => (
+                  <SvgLinearGradient key={`grad-${media.type}`} id={`gradient-${media.type}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                    <Stop offset="0%" stopColor={media.color} stopOpacity="1" />
+                    <Stop offset="100%" stopColor={media.color} stopOpacity="0.8" />
+                  </SvgLinearGradient>
+                ))}
+              </Defs>
+
+              {/* Outer decorative circles */}
+              <Circle cx={CENTER} cy={CENTER} r={CENTER - 6} fill="white" stroke="#e2e8f0" strokeWidth="4" />
+              <Circle cx={CENTER} cy={CENTER} r={CENTER - 2} fill="none" stroke="#f1f5f9" strokeWidth="2" />
+
+              {/* Wheel segments */}
+              {mediaTypes.map((media, index) => {
+                const isActive = activeType === media.type;
+                return (
+                  <Path
+                    key={media.type}
+                    d={createWheelSegment(index, mediaTypes.length, media.color, isActive)}
+                    fill={`url(#gradient-${media.type})`}
+                    opacity={isActive ? 1 : 0.95}
+                    onPress={() => handleMediaSelect(media.type)}
+                  />
+                );
+              })}
+
+              {/* Center circle */}
+              <Circle cx={CENTER} cy={CENTER} r={CENTER * 0.42} fill="white" stroke={activeMedia.color} strokeWidth="6" />
+            </Svg>
+
+            {/* Icons on segments */}
             {mediaTypes.map((media, index) => {
+              const pos = getIconPosition(index, mediaTypes.length);
               const isActive = activeType === media.type;
               return (
-                <Path
-                  key={media.type}
-                  d={createWheelSegment(index, mediaTypes.length, media.color, isActive)}
-                  fill={`url(#gradient-${media.type})`}
-                  opacity={isActive ? 1 : 0.95}
+                <Pressable
+                  key={`icon-${media.type}`}
+                  style={({ pressed }) => [
+                    styles.iconContainer,
+                    { left: pos.x - 20, top: pos.y - 20 },
+                    pressed && { opacity: 0.8 }
+                  ]}
                   onPress={() => handleMediaSelect(media.type)}
-                />
+                  onPressIn={() => setHoveredType(media.type)}
+                  onPressOut={() => setHoveredType(null)}
+                >
+                  <View style={[styles.iconCircle, isActive && styles.iconCircleActive]}>
+                    <Text style={[styles.iconText, isActive && styles.iconTextActive]}>{media.icon}</Text>
+                  </View>
+                  <Text style={[styles.iconLabel, isActive && styles.iconLabelActive]}>{media.title.split(' ')[0]}</Text>
+                </Pressable>
               );
             })}
 
-            {/* Center circle */}
-            <Circle cx={CENTER} cy={CENTER} r={CENTER * 0.42} fill="white" stroke={activeMedia.color} strokeWidth="6" />
-          </Svg>
-
-          {/* Icons on segments */}
-          {mediaTypes.map((media, index) => {
-            const pos = getIconPosition(index, mediaTypes.length);
-            const isActive = activeType === media.type;
-            return (
-              <TouchableOpacity
-                key={`icon-${media.type}`}
-                style={[styles.iconContainer, { left: pos.x - 20, top: pos.y - 20 }]}
-                onPress={() => handleMediaSelect(media.type)}
-                onPressIn={() => setHoveredType(media.type)}
-                onPressOut={() => setHoveredType(null)}
-                activeOpacity={0.8}
-              >
-                <View style={[styles.iconCircle, isActive && styles.iconCircleActive]}>
-                  <Text style={[styles.iconText, isActive && styles.iconTextActive]}>{media.icon}</Text>
-                </View>
-                <Text style={[styles.iconLabel, isActive && styles.iconLabelActive]}>{media.title.split(' ')[0]}</Text>
-              </TouchableOpacity>
-            );
-          })}
-
-          {/* Center info */}
-          <View style={styles.centerInfo}>
-            <View style={[styles.centerIconCircle, { backgroundColor: `${activeMedia.color}20`, shadowColor: activeMedia.color }]}>
-              <Text style={styles.centerIcon}>{activeMedia.icon}</Text>
+            {/* Center info */}
+            <View style={styles.centerInfo}>
+              <View style={[styles.centerIconCircle, { backgroundColor: `${activeMedia.color}20`, shadowColor: activeMedia.color }]}>
+                <Text style={styles.centerIcon}>{activeMedia.icon}</Text>
+              </View>
+              <Text style={[styles.centerTitle, { color: activeMedia.color }]}>{activeMedia.title}</Text>
+              <Text style={styles.centerDescription}>{activeMedia.description.split(' ').slice(0, 4).join(' ')}...</Text>
             </View>
-            <Text style={[styles.centerTitle, { color: activeMedia.color }]}>{activeMedia.title}</Text>
-            <Text style={styles.centerDescription}>{activeMedia.description.split(' ').slice(0, 4).join(' ')}...</Text>
+
+            {/* Decorative dots */}
+            <View style={[styles.dot, styles.dot1]} />
+            <View style={[styles.dot, styles.dot2]} />
+            <View style={[styles.dot, styles.dot3]} />
+            <View style={[styles.dot, styles.dot4]} />
+            <View style={[styles.dot, styles.dot5]} />
           </View>
 
-          {/* Decorative dots */}
-          <View style={[styles.dot, styles.dot1]} />
-          <View style={[styles.dot, styles.dot2]} />
-          <View style={[styles.dot, styles.dot3]} />
-          <View style={[styles.dot, styles.dot4]} />
-          <View style={[styles.dot, styles.dot5]} />
-        </View>
-
-        {/* Instruction */}
-        <View style={styles.instructionContainer}>
-          <View style={styles.instructionBadge}>
-            <View style={styles.pulseDot} />
-            <Text style={styles.instructionText}>Click on any section to continue</Text>
-          </View>
-          <View style={styles.featuresRow}>
-            <View style={styles.featureItem}>
-              <Text style={styles.featureIcon}>🔒</Text>
-              <Text style={styles.featureText}>Secure Storage</Text>
-            </View>
-            <View style={styles.featureItem}>
-              <Text style={styles.featureIcon}>📍</Text>
-              <Text style={styles.featureText}>Geotagged</Text>
-            </View>
-            <View style={styles.featureItem}>
-              <Text style={styles.featureIcon}>✓</Text>
-              <Text style={styles.featureText}>Verified</Text>
+          {/* Instruction */}
+          <View style={styles.instructionContainer}>
+            <View style={styles.instructionBadge}>
+              <View style={styles.pulseDot} />
+              <Text style={styles.instructionText}>Tap any section to upload</Text>
             </View>
           </View>
-        </View>
-      </ScrollView>
 
-      {/* Bottom Navigation */}
-      <BottomNav navigation={navigation} activeTab="Home" />
-    </SafeAreaView>
+          {/* Feature Cards */}
+          <View style={styles.featuresContainer}>
+            <View style={styles.featureCard}>
+              <View style={[styles.featureIcon, { backgroundColor: '#d1fae5' }]}>
+                <Text style={styles.featureIconText}>🔒</Text>
+              </View>
+              <Text style={styles.featureTitle}>Secure Storage</Text>
+              <Text style={styles.featureDescription}>Your data is encrypted</Text>
+            </View>
+
+            <View style={styles.featureCard}>
+              <View style={[styles.featureIcon, { backgroundColor: '#fef3c7' }]}>
+                <Text style={styles.featureIconText}>📍</Text>
+              </View>
+              <Text style={styles.featureTitle}>Auto Location</Text>
+              <Text style={styles.featureDescription}>GPS tagged automatically</Text>
+            </View>
+
+            <View style={styles.featureCard}>
+              <View style={[styles.featureIcon, { backgroundColor: '#dbeafe' }]}>
+                <Text style={styles.featureIconText}>✓</Text>
+              </View>
+              <Text style={styles.featureTitle}>Verified</Text>
+              <Text style={styles.featureDescription}>Quality checked content</Text>
+            </View>
+          </View>
+        </ScrollView>
+
+        {/* Bottom Navigation */}
+        <BottomNav navigation={navigation} activeTab="Home" />
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
 
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 50%, #f8fafc 100%)' },
+  container: { flex: 1 },
+  safeArea: { flex: 1 },
   scrollContent: { flexGrow: 1, alignItems: 'center', paddingVertical: 40, paddingBottom: 120 },
   headerIconContainer: { marginBottom: 24 },
-  headerIcon: { width: 64, height: 64, borderRadius: 16, backgroundColor: '#10b981', justifyContent: 'center', alignItems: 'center', shadowColor: '#10b981', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 8 },
-  headerIconText: { fontSize: 32 },
-  title: { fontSize: 36, fontWeight: 'bold', color: '#1e293b', textAlign: 'center', marginBottom: 8, letterSpacing: -0.5 },
-  subtitle: { fontSize: 18, color: '#64748b', textAlign: 'center', marginBottom: 48, paddingHorizontal: 40, lineHeight: 26 },
+  headerIcon: { width: 80, height: 80, borderRadius: 20, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 8 },
+  headerLogo: { width: 64, height: 64, borderRadius: 12 },
+  title: { fontSize: 32, fontWeight: 'bold', color: '#1e293b', textAlign: 'center', marginBottom: 12, paddingHorizontal: 20 },
+  subtitle: { fontSize: 16, color: '#64748b', textAlign: 'center', marginBottom: 24, paddingHorizontal: 40, lineHeight: 24 },
+  
+  // Step Badge
+  stepBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#d1fae5',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 24,
+    marginBottom: 32,
+    borderWidth: 1,
+    borderColor: '#10b981',
+  },
+  stepNumber: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#10b981',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  stepNumberText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  stepText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#047857',
+  },
   wheelContainer: { width: WHEEL_SIZE, height: WHEEL_SIZE, position: 'relative', marginBottom: 48 },
   outerGlow: { position: 'absolute', inset: -30, borderRadius: WHEEL_SIZE / 2, backgroundColor: 'rgba(16, 185, 129, 0.1)', opacity: 0.4 },
   svg: { position: 'absolute', top: 0, left: 0 },
@@ -206,7 +267,7 @@ const styles = StyleSheet.create({
   iconCircleActive: { backgroundColor: 'rgba(255, 255, 255, 0.4)', transform: [{ scale: 1.15 }] },
   iconText: { fontSize: 20 },
   iconTextActive: { fontSize: 24 },
-  iconLabel: { fontSize: 11, fontWeight: '600', color: '#fff', textAlign: 'center', textShadowColor: 'rgba(0, 0, 0, 0.3)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
+  iconLabel: { fontSize: 11, fontWeight: '600', color: '#fff', textAlign: 'center' },
   iconLabelActive: { fontSize: 12, fontWeight: '700' },
   centerInfo: { position: 'absolute', top: '50%', left: '50%', transform: [{ translateX: -CENTER * 0.35 }, { translateY: -CENTER * 0.35 }], width: CENTER * 0.7, height: CENTER * 0.7, alignItems: 'center', justifyContent: 'center' },
   centerIconCircle: { width: 64, height: 64, borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginBottom: 8, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 },
@@ -223,8 +284,47 @@ const styles = StyleSheet.create({
   instructionBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 2, borderWidth: 1, borderColor: '#e2e8f0', marginBottom: 16 },
   pulseDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#10b981', marginRight: 12 },
   instructionText: { fontSize: 14, color: '#64748b', fontWeight: '500' },
-  featuresRow: { flexDirection: 'row', gap: 24 },
-  featureItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  featureIcon: { fontSize: 16 },
-  featureText: { fontSize: 12, color: '#64748b' },
+
+  // Feature Cards
+  featuresContainer: {
+    width: '100%',
+    paddingHorizontal: 20,
+    gap: 16,
+    marginTop: 24,
+  },
+  featureCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+  },
+  featureIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  featureIconText: {
+    fontSize: 28,
+  },
+  featureTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1e293b',
+    marginBottom: 4,
+  },
+  featureDescription: {
+    fontSize: 13,
+    color: '#64748b',
+    textAlign: 'center',
+  },
 });

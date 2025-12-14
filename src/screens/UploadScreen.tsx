@@ -3,7 +3,7 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   ScrollView,
   SafeAreaView,
@@ -44,7 +44,7 @@ export default function UploadScreen({ navigation, route }: any) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [language, setLanguage] = useState('telugu');
-  const [releaseRights, setReleaseRights] = useState('');
+  const [releaseRights, setReleaseRights] = useState('public_domain');
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationError, setLocationError] = useState('');
   const [selectedFile, setSelectedFile] = useState<any>(null);
@@ -74,7 +74,7 @@ export default function UploadScreen({ navigation, route }: any) {
   const pickFile = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: mediaType === 'video' ? ImagePicker.MediaTypeOptions.Videos : ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: mediaType === 'video' ? 'videos' : 'images',
         allowsEditing: true,
         quality: 1,
       });
@@ -93,8 +93,9 @@ export default function UploadScreen({ navigation, route }: any) {
         Alert.alert('Error', 'Camera permission denied');
         return;
       }
+      
       const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: mediaType === 'video' ? ImagePicker.MediaTypeOptions.Videos : ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: mediaType === 'video' ? 'videos' : 'images',
         allowsEditing: true,
         quality: 1,
       });
@@ -143,9 +144,9 @@ export default function UploadScreen({ navigation, route }: any) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <Pressable onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.7 }]}>
           <Text style={styles.backIcon}>←</Text>
-        </TouchableOpacity>
+        </Pressable>
         <Text style={styles.headerTitle}>{getMediaTitle()}</Text>
         <View style={{ width: 40 }} />
       </View>
@@ -167,9 +168,17 @@ export default function UploadScreen({ navigation, route }: any) {
             <View style={styles.pickerWrapper}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 {categories.map((cat) => (
-                  <TouchableOpacity key={cat.id} style={[styles.categoryChip, category === cat.id && styles.categoryChipActive]} onPress={() => setCategory(cat.id)}>
+                  <Pressable
+                    key={cat.id}
+                    style={({ pressed }) => [
+                      styles.categoryChip,
+                      category === cat.id && styles.categoryChipActive,
+                      pressed && { opacity: 0.8 }
+                    ]}
+                    onPress={() => setCategory(cat.id)}
+                  >
                     <Text style={[styles.categoryChipText, category === cat.id && styles.categoryChipTextActive]}>{cat.title}</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </ScrollView>
             </View>
@@ -201,12 +210,12 @@ export default function UploadScreen({ navigation, route }: any) {
               <ActivityIndicator size="small" color="#10b981" />
             )}
             <View style={styles.locationButtons}>
-              <TouchableOpacity style={styles.locationButton} onPress={requestLocation}>
+              <Pressable style={({ pressed }) => [styles.locationButton, pressed && { opacity: 0.8 }]} onPress={requestLocation}>
                 <Text style={styles.locationButtonText}>📍 Use Current Location</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.locationButtonAlt}>
+              </Pressable>
+              <Pressable style={({ pressed }) => [styles.locationButtonAlt, pressed && { opacity: 0.8 }]}>
                 <Text style={styles.locationButtonAltText}>✏️ Pick from Map</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
 
@@ -214,14 +223,14 @@ export default function UploadScreen({ navigation, route }: any) {
           {mediaType !== 'text' && (
             <View style={styles.inputGroup}>
               <Text style={styles.label}>{getMediaTitle()} *</Text>
-              <TouchableOpacity style={styles.cameraButton} onPress={startCamera}>
+              <Pressable style={({ pressed }) => [styles.cameraButton, pressed && { opacity: 0.8 }]} onPress={startCamera}>
                 <Text style={styles.cameraButtonText}>📷 Start Camera</Text>
-              </TouchableOpacity>
+              </Pressable>
               <Text style={styles.orText}>OR</Text>
-              <TouchableOpacity style={styles.uploadFileButton} onPress={pickFile}>
+              <Pressable style={({ pressed }) => [styles.uploadFileButton, pressed && { opacity: 0.8 }]} onPress={pickFile}>
                 <Text style={styles.uploadFileIcon}>⬆️</Text>
                 <Text style={styles.uploadFileText}>Upload {mediaType === 'image' ? 'Image' : mediaType === 'video' ? 'Video' : 'File'} (Single file)</Text>
-              </TouchableOpacity>
+              </Pressable>
               {selectedFile && <Text style={styles.selectedFileText}>✓ File selected: {selectedFile.fileName || 'capture'}</Text>}
             </View>
           )}
@@ -231,9 +240,17 @@ export default function UploadScreen({ navigation, route }: any) {
             <Text style={styles.label}>Language</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {languages.map((lang) => (
-                <TouchableOpacity key={lang} style={[styles.categoryChip, language === lang && styles.categoryChipActive]} onPress={() => setLanguage(lang)}>
+                <Pressable
+                  key={lang}
+                  style={({ pressed }) => [
+                    styles.categoryChip,
+                    language === lang && styles.categoryChipActive,
+                    pressed && { opacity: 0.8 }
+                  ]}
+                  onPress={() => setLanguage(lang)}
+                >
                   <Text style={[styles.categoryChipText, language === lang && styles.categoryChipTextActive]}>{lang}</Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </ScrollView>
           </View>
@@ -247,9 +264,13 @@ export default function UploadScreen({ navigation, route }: any) {
           )}
 
           {/* Upload Button */}
-          <TouchableOpacity style={[styles.submitButton, uploading && styles.submitButtonDisabled]} onPress={handleUpload} disabled={uploading}>
+          <Pressable
+            style={({ pressed }) => [styles.submitButton, uploading && styles.submitButtonDisabled, pressed && { opacity: 0.8 }]}
+            onPress={handleUpload}
+            disabled={uploading}
+          >
             {uploading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>Upload Content</Text>}
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </ScrollView>
       <BottomNav navigation={navigation} activeTab="Home" />
